@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SynthLoop-Agent | Altrove — Agentic Synthesis Reasoning</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #a855f7;
+            --primary-glow: rgba(168,85,247,0.35);
+            --secondary: #06b6d4;
+            --accent: #f43f5e;
+            --success: #22c55e;
+            --warning: #eab308;
+            --bg-dark: #050510;
+            --bg-card: #0e0e1f;
+            --bg-elevated: #18182e;
+            --text-primary: #ede9fe;
+            --text-secondary: #a29bba;
+            --text-muted: #6b6490;
+            --border: #252540;
+            --gradient: linear-gradient(135deg, #a855f7 0%, #06b6d4 50%, #f43f5e 100%);
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Sora',sans-serif;background:var(--bg-dark);color:var(--text-primary);min-height:100vh;
+            background-image:radial-gradient(ellipse at 30% 80%,rgba(168,85,247,0.08) 0%,transparent 50%),radial-gradient(ellipse at 70% 20%,rgba(6,182,212,0.06) 0%,transparent 50%);}
+        .header{background:linear-gradient(180deg,rgba(168,85,247,0.05) 0%,transparent 100%);border-bottom:1px solid var(--border);padding:0.75rem 2rem;position:sticky;top:0;z-index:100;backdrop-filter:blur(20px);}
+        .header-content{max-width:1800px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;}
+        .logo{display:flex;align-items:center;gap:0.75rem;}
+        .logo-icon{width:46px;height:46px;background:var(--gradient);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;position:relative;}
+        .logo-icon::after{content:'';position:absolute;inset:-2px;background:var(--gradient);border-radius:14px;z-index:-1;opacity:0.5;filter:blur(8px);}
+        .logo-text{font-size:1.5rem;font-weight:800;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+        .logo-subtitle{font-size:0.6rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:3px;font-weight:500;}
+        .badges{display:flex;gap:0.4rem;}
+        .badge{background:var(--bg-card);border:1px solid var(--border);padding:0.35rem 0.7rem;border-radius:6px;font-size:0.65rem;color:var(--text-secondary);font-family:'Fira Code',monospace;}
+        .badge.live{background:rgba(168,85,247,0.15);border-color:var(--primary);color:var(--primary);}
+        .badge.live::before{content:'';display:inline-block;width:6px;height:6px;background:var(--primary);border-radius:50%;margin-right:5px;animation:pulse 1.5s ease-in-out infinite;}
+        @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+
+        .main{max-width:1800px;margin:0 auto;padding:1.5rem 2rem;}
+        .hero{text-align:center;margin-bottom:1.5rem;}
+        .hero h1{font-size:2.2rem;font-weight:800;margin-bottom:0.4rem;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+        .hero p{color:var(--text-secondary);font-size:0.95rem;}
+
+        .workspace{display:grid;grid-template-columns:1fr 420px;gap:1.25rem;}
+        @media(max-width:1300px){.workspace{grid-template-columns:1fr;}}
+        .card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;overflow:hidden;}
+        .card-header{padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(24,24,46,0.6) 0%,transparent 100%);}
+        .card-title{font-size:0.9rem;font-weight:700;display:flex;align-items:center;gap:0.5rem;}
+        .card-body{padding:1.25rem;}
+
+        /* Chat / Agent Output */
+        .agent-chat{max-height:520px;overflow-y:auto;display:flex;flex-direction:column;gap:0.75rem;margin-bottom:1rem;scroll-behavior:smooth;}
+        .msg{padding:1rem;border-radius:12px;animation:msgIn 0.4s ease;max-width:95%;}
+        @keyframes msgIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+        .msg.system{background:var(--bg-elevated);border:1px solid var(--border);font-size:0.8rem;color:var(--text-secondary);}
+        .msg.agent{background:linear-gradient(135deg,rgba(168,85,247,0.12),rgba(6,182,212,0.08));border:1px solid rgba(168,85,247,0.25);}
+        .msg.tool{background:var(--bg-dark);border:1px solid var(--border);font-family:'Fira Code',monospace;font-size:0.72rem;color:var(--secondary);}
+        .msg.result{background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.25);}
+        .msg-label{font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:0.4rem;display:flex;align-items:center;gap:0.4rem;}
+        .msg.agent .msg-label{color:var(--primary);}
+        .msg.tool .msg-label{color:var(--secondary);}
+        .msg.result .msg-label{color:var(--success);}
+        .msg-body{font-size:0.82rem;line-height:1.6;}
+        .msg-body code{background:var(--bg-dark);padding:0.15rem 0.4rem;border-radius:4px;font-family:'Fira Code',monospace;font-size:0.72rem;}
+
+        /* Input */
+        .input-area{display:flex;gap:0.5rem;}
+        .scenario-select{flex:1;padding:0.75rem 1rem;background:var(--bg-elevated);border:1px solid var(--border);border-radius:10px;color:var(--text-primary);font-family:'Sora',sans-serif;font-size:0.8rem;cursor:pointer;-webkit-appearance:none;}
+        .scenario-select option{background:var(--bg-card);}
+        .run-btn{padding:0.75rem 1.5rem;background:var(--primary);border:none;border-radius:10px;color:white;font-family:'Sora',sans-serif;font-size:0.8rem;font-weight:700;cursor:pointer;transition:all 0.3s;display:flex;align-items:center;gap:0.5rem;}
+        .run-btn:hover{filter:brightness(1.2);transform:translateY(-1px);}
+
+        /* Sidebar */
+        .sidebar{display:flex;flex-direction:column;gap:1rem;}
+
+        /* Loop Diagram */
+        .loop-visual{background:var(--bg-dark);border-radius:12px;padding:1.5rem;display:flex;flex-direction:column;align-items:center;gap:0.5rem;}
+        .loop-step{width:100%;padding:0.6rem 1rem;border-radius:8px;font-size:0.75rem;font-weight:600;text-align:center;transition:all 0.4s;border:1px solid var(--border);background:var(--bg-elevated);opacity:0.5;}
+        .loop-step.active{opacity:1;border-color:var(--primary);box-shadow:0 0 15px var(--primary-glow);}
+        .loop-step.done{opacity:1;border-color:var(--success);background:rgba(34,197,94,0.1);}
+        .loop-arrow{color:var(--text-muted);font-size:0.9rem;}
+
+        /* Params proposed */
+        .proposed-params{display:grid;grid-template-columns:repeat(2,1fr);gap:0.5rem;}
+        .pp-item{background:var(--bg-dark);border-radius:8px;padding:0.75rem;text-align:center;}
+        .pp-val{font-size:1rem;font-weight:700;font-family:'Fira Code',monospace;color:var(--primary);}
+        .pp-lbl{font-size:0.58rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;}
+        .pp-delta{font-size:0.6rem;font-family:'Fira Code',monospace;margin-top:0.15rem;}
+        .pp-delta.up{color:var(--success);}
+        .pp-delta.down{color:var(--accent);}
+
+        /* Reasoning trace */
+        .trace-list{max-height:200px;overflow-y:auto;}
+        .trace-item{padding:0.6rem;background:var(--bg-elevated);border-radius:8px;margin-bottom:0.4rem;font-size:0.72rem;border-left:2px solid var(--primary);animation:slideIn 0.3s ease;}
+        @keyframes slideIn{from{opacity:0;transform:translateX(-6px);}to{opacity:1;transform:translateX(0);}}
+        .trace-time{font-family:'Fira Code',monospace;font-size:0.6rem;color:var(--text-muted);}
+
+        .toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:0.85rem 1.25rem;display:flex;align-items:center;gap:0.6rem;box-shadow:0 15px 50px rgba(0,0,0,0.6);transform:translateY(100px);opacity:0;transition:all 0.4s cubic-bezier(0.4,0,0.2,1);z-index:1000;}
+        .toast.show{transform:translateY(0);opacity:1;}
+        .toast-title{font-size:0.85rem;font-weight:600;}
+        .toast-message{font-size:0.7rem;color:var(--text-muted);}
+        ::-webkit-scrollbar{width:6px;}::-webkit-scrollbar-track{background:var(--bg-dark);}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">🤖</div>
+                <div>
+                    <div class="logo-text">SynthLoop-Agent</div>
+                    <div class="logo-subtitle">Altrove — Agentic Synthesis Reasoning</div>
+                </div>
+            </div>
+            <div class="badges">
+                <span class="badge live">Agent</span>
+                <span class="badge">LLM Reasoning</span>
+                <span class="badge">Tool-Use</span>
+                <span class="badge">Closed-Loop</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="hero">
+            <h1>🤖 Agentic Synthesis Reasoning</h1>
+            <p>LLM agent reads XRD results & synthesis logs, reasons about failures, and recommends next-iteration parameters</p>
+        </div>
+
+        <div class="workspace">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">💬 Agent Workspace</h3>
+                    <span style="font-size:0.7rem;color:var(--text-muted);font-family:'Fira Code';" id="agentStatus">Idle</span>
+                </div>
+                <div class="card-body">
+                    <div class="agent-chat" id="agentChat">
+                        <div class="msg system">
+                            <div class="msg-label">⚙️ System</div>
+                            <div class="msg-body">SynthLoop-Agent initialized. Select a synthesis scenario and click <code>Run Agent</code> to begin closed-loop reasoning.</div>
+                        </div>
+                    </div>
+                    <div class="input-area">
+                        <select class="scenario-select" id="scenarioSelect">
+                            <option value="partial">🔬 Partial Phase Formation — MnBi synthesis at 850°C</option>
+                            <option value="amorphous">❌ Amorphous Output — Fe₁₆N₂ at low temperature</option>
+                            <option value="impurity">⚠️ Secondary Phase Impurity — MnAl with oxide contamination</option>
+                            <option value="success">✅ Near-Success — Fe₃Sn with minor parameter tuning needed</option>
+                        </select>
+                        <button class="run-btn" onclick="runAgent()">🚀 Run Agent</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-header"><h3 class="card-title">🔄 Agent Loop</h3></div>
+                    <div class="card-body">
+                        <div class="loop-visual">
+                            <div class="loop-step" id="step1">📥 Ingest Experiment Data</div>
+                            <div class="loop-arrow">↓</div>
+                            <div class="loop-step" id="step2">📊 Analyze XRD Pattern</div>
+                            <div class="loop-arrow">↓</div>
+                            <div class="loop-step" id="step3">🧠 Reason About Failure</div>
+                            <div class="loop-arrow">↓</div>
+                            <div class="loop-step" id="step4">🎯 Propose New Parameters</div>
+                            <div class="loop-arrow">↓</div>
+                            <div class="loop-step" id="step5">✅ Validate & Submit</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h3 class="card-title">🎯 Proposed Parameters</h3></div>
+                    <div class="card-body">
+                        <div class="proposed-params" id="proposedParams">
+                            <div class="pp-item"><div class="pp-val">—</div><div class="pp-lbl">Temperature</div></div>
+                            <div class="pp-item"><div class="pp-val">—</div><div class="pp-lbl">Pressure</div></div>
+                            <div class="pp-item"><div class="pp-val">—</div><div class="pp-lbl">Precursor Ratio</div></div>
+                            <div class="pp-item"><div class="pp-val">—</div><div class="pp-lbl">Dwell Time</div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h3 class="card-title">🧩 Reasoning Trace</h3></div>
+                    <div class="card-body">
+                        <div class="trace-list" id="traceList">
+                            <div style="color:var(--text-muted);font-size:0.75rem;text-align:center;padding:1rem;">No reasoning steps yet</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">
+        <div><div class="toast-title" id="toastTitle"></div><div class="toast-message" id="toastMessage"></div></div>
+    </div>
+
+    <script>
+        const scenarios = {
+            partial: {
+                label:'Partial Phase Formation',
+                data:{temp:'850°C',press:'3.2 MPa',ratio:'0.60',dwell:'4h',purity:'47%',target:'MnBi hexagonal'},
+                xrdSummary:'Dominant peaks at 2θ = 28.1°, 38.4° match MnBi. Secondary peaks at 33.7°, 45.2° indicate residual Bi₂O₃. Phase purity: 47%.',
+                reasoning:[
+                    {text:'XRD shows target MnBi peaks present but weak relative intensity → incomplete reaction',type:'analysis'},
+                    {text:'Bi₂O₃ impurity peaks suggest oxidation during cooling — atmosphere control issue',type:'diagnosis'},
+                    {text:'Literature indicates MnBi peritectic at 446°C — current 850°C overshoots, causing Mn evaporation',type:'knowledge'},
+                    {text:'Recommend: Lower temp to 720°C, increase Mn excess by 15%, use Ar purge during cool-down',type:'recommendation'},
+                ],
+                proposed:{temp:'720°C ↓',press:'3.2 MPa →',ratio:'0.69 ↑',dwell:'6h ↑',tempDelta:'down',pressDelta:'',ratioDelta:'up',dwellDelta:'up'},
+            },
+            amorphous: {
+                label:'Amorphous Output',
+                data:{temp:'380°C',press:'1.0 MPa',ratio:'0.55',dwell:'2h',purity:'0%',target:'Fe₁₆N₂ BCT'},
+                xrdSummary:'No crystalline peaks detected. Broad amorphous hump centered at 2θ ≈ 44°. No Fe₁₆N₂ phase formed.',
+                reasoning:[
+                    {text:'Completely amorphous pattern — zero crystallinity achieved at current conditions',type:'analysis'},
+                    {text:'Fe₁₆N₂ α" martensite requires precise nitriding: 150–200°C post-quench. 380°C is in decomposition range',type:'diagnosis'},
+                    {text:'Two-step process needed: first form α-Fe thin film, then low-temperature nitrogen diffusion',type:'knowledge'},
+                    {text:'Recommend: Step 1: anneal Fe at 800°C/Ar. Step 2: nitride at 160°C/NH₃ for 20h. Quench rate >100°C/s',type:'recommendation'},
+                ],
+                proposed:{temp:'160°C ↓↓',press:'0.1 MPa ↓',ratio:'N/A',dwell:'20h ↑↑',tempDelta:'down',pressDelta:'down',ratioDelta:'',dwellDelta:'up'},
+            },
+            impurity: {
+                label:'Secondary Phase Impurity',
+                data:{temp:'700°C',press:'5.0 MPa',ratio:'0.50',dwell:'3h',purity:'72%',target:'MnAl τ-phase'},
+                xrdSummary:'Strong τ-MnAl peaks at 2θ = 41.0°, 47.3°, 73.5°. Minor ε-MnAl at 43.8° and Al₂O₃ at 35.1°. Phase purity: 72%.',
+                reasoning:[
+                    {text:'72% τ-phase achieved — close to target. ε-phase contamination at ~18% needs suppression',type:'analysis'},
+                    {text:'ε→τ transformation is diffusion-controlled; insufficient dwell time leaves metastable ε',type:'diagnosis'},
+                    {text:'Al₂O₃ trace indicates surface oxidation — glove box O₂ levels may be above 1 ppm threshold',type:'knowledge'},
+                    {text:'Recommend: Extend dwell to 8h at 700°C, add 2% C stabilizer, verify glove box O₂ <0.5 ppm',type:'recommendation'},
+                ],
+                proposed:{temp:'700°C →',press:'5.0 MPa →',ratio:'0.52 ↑',dwell:'8h ↑',tempDelta:'',pressDelta:'',ratioDelta:'up',dwellDelta:'up'},
+            },
+            success: {
+                label:'Near-Success',
+                data:{temp:'950°C',press:'2.0 MPa',ratio:'0.75',dwell:'5h',purity:'91%',target:'Fe₃Sn DO₃'},
+                xrdSummary:'Strong Fe₃Sn superlattice peaks at 2θ = 27.2°, 31.5°, 45.0°. Minimal Fe₂Sn trace at 39.8°. Phase purity: 91%.',
+                reasoning:[
+                    {text:'91% purity — excellent. Minor Fe₂Sn at <5% likely from local Sn-rich regions',type:'analysis'},
+                    {text:'Slight stoichiometric imbalance causing Fe₂Sn nucleation in Sn-enriched zones',type:'diagnosis'},
+                    {text:'Homogenization anneal at 550°C post-synthesis should dissolve Fe₂Sn back into matrix',type:'knowledge'},
+                    {text:'Recommend: Add 2h homogenization step at 550°C. Reduce Sn slightly (ratio 0.73). Otherwise maintain',type:'recommendation'},
+                ],
+                proposed:{temp:'950°C →',press:'2.0 MPa →',ratio:'0.73 ↓',dwell:'5h+2h',tempDelta:'',pressDelta:'',ratioDelta:'down',dwellDelta:'up'},
+            },
+        };
+
+        let msgQueue = [];
+        let isRunning = false;
+
+        async function runAgent() {
+            if(isRunning) return;
+            isRunning = true;
+            const key = document.getElementById('scenarioSelect').value;
+            const sc = scenarios[key];
+            document.getElementById('agentStatus').textContent = 'Reasoning...';
+
+            const chat = document.getElementById('agentChat');
+
+            // Reset steps
+            for(let i=1;i<=5;i++) {
+                const s=document.getElementById('step'+i);
+                s.classList.remove('active','done');
+            }
+            document.getElementById('traceList').innerHTML='';
+
+            // Step 1: Ingest
+            activateStep(1);
+            await addMsg('tool','🔧 Tool Call: read_experiment_log',
+                `experiment_id: "EXP-${1000+Math.floor(Math.random()*9000)}"\ntarget_phase: "${sc.data.target}"\nparams: { temp: ${sc.data.temp}, press: ${sc.data.press}, ratio: ${sc.data.ratio}, dwell: ${sc.data.dwell} }\nmeasured_purity: ${sc.data.purity}`);
+            addTrace('Loaded experiment data for '+sc.data.target);
+            await wait(600);
+
+            // Step 2: XRD
+            activateStep(2);
+            await addMsg('tool','🔧 Tool Call: analyze_xrd_pattern',sc.xrdSummary);
+            addTrace('XRD analysis complete — purity: '+sc.data.purity);
+            await wait(600);
+
+            // Step 3: Reasoning
+            activateStep(3);
+            for(const r of sc.reasoning) {
+                const icons = {analysis:'🔍',diagnosis:'🩺',knowledge:'📚',recommendation:'🎯'};
+                await addMsg('agent', `${icons[r.type]} ${r.type.toUpperCase()}`, r.text);
+                addTrace(r.type+': '+r.text.substring(0,60)+'...');
+                await wait(500);
+            }
+
+            // Step 4: Propose
+            activateStep(4);
+            const pp = sc.proposed;
+            document.getElementById('proposedParams').innerHTML = `
+                <div class="pp-item"><div class="pp-val">${pp.temp}</div><div class="pp-lbl">Temperature</div><div class="pp-delta ${pp.tempDelta}">${pp.tempDelta==='down'?'▼ decreased':pp.tempDelta==='up'?'▲ increased':'— unchanged'}</div></div>
+                <div class="pp-item"><div class="pp-val">${pp.press}</div><div class="pp-lbl">Pressure</div><div class="pp-delta ${pp.pressDelta}">${pp.pressDelta==='down'?'▼ decreased':pp.pressDelta==='up'?'▲ increased':'— unchanged'}</div></div>
+                <div class="pp-item"><div class="pp-val">${pp.ratio}</div><div class="pp-lbl">Precursor Ratio</div><div class="pp-delta ${pp.ratioDelta}">${pp.ratioDelta==='down'?'▼ decreased':pp.ratioDelta==='up'?'▲ increased':'— unchanged'}</div></div>
+                <div class="pp-item"><div class="pp-val">${pp.dwell}</div><div class="pp-lbl">Dwell Time</div><div class="pp-delta ${pp.dwellDelta}">${pp.dwellDelta==='down'?'▼ decreased':pp.dwellDelta==='up'?'▲ increased':'— unchanged'}</div></div>`;
+            await addMsg('result','✅ PROPOSED NEXT EXPERIMENT',
+                `Temperature: ${pp.temp}\nPressure: ${pp.press}\nPrecursor Ratio: ${pp.ratio}\nDwell Time: ${pp.dwell}\n\nExpected improvement: +${10+Math.floor(Math.random()*15)}% phase purity`);
+            addTrace('New parameters proposed and validated');
+            await wait(400);
+
+            // Step 5: Done
+            activateStep(5);
+            document.getElementById('agentStatus').textContent = 'Complete';
+            isRunning = false;
+            showToast('✅ Agent Complete','Proposed parameters for '+sc.label);
+        }
+
+        function activateStep(n) {
+            for(let i=1;i<=5;i++){
+                const s=document.getElementById('step'+i);
+                if(i<n){s.classList.remove('active');s.classList.add('done');}
+                else if(i===n){s.classList.add('active');s.classList.remove('done');}
+                else{s.classList.remove('active','done');}
+            }
+        }
+
+        function addMsg(type,label,body) {
+            return new Promise(resolve=>{
+                const chat=document.getElementById('agentChat');
+                const div=document.createElement('div');
+                div.className='msg '+type;
+                div.innerHTML=`<div class="msg-label">${label}</div><div class="msg-body">${body.replace(/\n/g,'<br>')}</div>`;
+                chat.appendChild(div);
+                chat.scrollTop=chat.scrollHeight;
+                setTimeout(resolve,150);
+            });
+        }
+
+        function addTrace(text) {
+            const list=document.getElementById('traceList');
+            if(list.querySelector('div[style]')) list.innerHTML='';
+            const t=document.createElement('div');
+            t.className='trace-item';
+            const now=new Date();
+            t.innerHTML=`<span class="trace-time">${now.toLocaleTimeString()}</span> ${text}`;
+            list.appendChild(t);
+            list.scrollTop=list.scrollHeight;
+        }
+
+        function wait(ms){return new Promise(r=>setTimeout(r,ms));}
+
+        function showToast(t,m){
+            const toast=document.getElementById('toast');
+            document.getElementById('toastTitle').textContent=t;
+            document.getElementById('toastMessage').textContent=m;
+            toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),3000);
+        }
+    </script>
+</body>
+</html>
